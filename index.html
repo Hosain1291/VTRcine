@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>레트로 시네 & VTR</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Dosis:wght@500;700&display=swap');
+    
+    .digital-font {
+      font-family: 'Share Tech Mono', monospace;
+    }
+    
+    /* 빈티지 CRT 주사선 & 글레어 */
+    .crt-screen {
+      position: relative;
+      overflow: hidden;
+    }
+    .crt-screen::before {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+      z-index: 10;
+      background-size: 100% 4px, 6px 100%;
+      pointer-events: none;
+    }
+    .crt-screen::after {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(0,0,0,0.4) 100%);
+      z-index: 11;
+      pointer-events: none;
+    }
+
+    /* 필름 흔들림 시뮬레이터 */
+    @keyframes jitter8mm {
+      0% { transform: translate(0, 0) scale(1.02); }
+      10% { transform: translate(-1px, 2px) scale(1.02); }
+      20% { transform: translate(1px, -1px) scale(1.02); }
+      30% { transform: translate(-2px, -1px) scale(1.03); }
+      40% { transform: translate(2px, 1px) scale(1.02); }
+      50% { transform: translate(-1px, 3px) scale(1.01); }
+      60% { transform: translate(1px, -2px) scale(1.02); }
+      70% { transform: translate(-2px, 1px) scale(1.02); }
+      80% { transform: translate(2px, -1px) scale(1.03); }
+      90% { transform: translate(-1px, -2px) scale(1.02); }
+      100% { transform: translate(1px, 1px) scale(1.02); }
+    }
+    .film-jitter-8 {
+      animation: jitter8mm 0.15s infinite;
+    }
+    @keyframes jitter16mm {
+      0% { transform: translate(0, 0) scale(1.005); }
+      20% { transform: translate(-0.5px, 0.5px) scale(1.005); }
+      40% { transform: translate(0.5px, -0.5px) scale(1.005); }
+      60% { transform: translate(-1px, 0px) scale(1.008); }
+      80% { transform: translate(1px, -0.5px) scale(1.005); }
+      100% { transform: translate(0px, 0.5px) scale(1.005); }
+    }
+    .film-jitter-16 {
+      animation: jitter16mm 0.25s infinite;
+    }
+
+    /* 영사기 광선 이펙트 */
+    .projector-beam {
+      background: radial-gradient(ellipse at bottom, rgba(255,245,210,0.3) 0%, rgba(255,245,210,0) 70%);
+      clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+    }
+
+    /* 택타일 버튼 활성화 스타일 */
+    .tactile-btn {
+      transition: all 0.1s ease;
+      box-shadow: 0 4px 0px #1a1a1a, inset 0 1px 1px rgba(255,255,255,0.2);
+    }
+    .tactile-btn:active, .tactile-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0px #1a1a1a, inset 0 2px 5px rgba(0,0,0,0.5);
+    }
+    
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+  </style>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen flex flex-col font-sans select-none overflow-x-hidden">
+
+  <!-- 브라우저 자동재생 보안 제한 우회용 BIOS 스타일 기동 오버레이 -->
+  <div id="boot-overlay" class="fixed inset-0 bg-stone-950 z-[9999] flex flex-col items-center justify-center p-6 font-mono border-[16px] border-stone-900 crt-screen transition-opacity duration-500">
+    <div class="max-w-md w-full space-y-6 bg-stone-900/80 border border-stone-800 p-8 rounded-2xl shadow-2xl backdrop-blur-md">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2 text-amber-500">
+          <i data-lucide="terminal" class="w-5 h-5 animate-pulse"></i>
+          <span class="text-xs font-bold tracking-widest uppercase">ANALOG ROM BOOTSTRAP v3.1</span>
+        </div>
+        <p class="text-stone-400 text-[11px] leading-relaxed">
+          SAMSUNG SV-7000 / REVUE LUX SOUND 80 EMULATOR<br>
+          SYSTEM MEMORY OK<br>
+          AUDIO CONTEXT ENGINE DETECTED<br>
+          MEDIA STORAGE INTERACTION WAITING...
+        </p>
+      </div>
+      
+      <div class="border border-amber-500/20 bg-amber-500/5 p-4 rounded-xl text-center space-y-2">
+        <div class="text-amber-500 animate-pulse text-xs font-bold tracking-wider">
+          ▲ CLICK TO START DECK SYSTEM ▲
+        </div>
+        <p class="text-[10px] text-stone-500 leading-normal">
+          브라우저 보안 연동 정책에 따라,<br>
+          화면을 클릭하면 아날로그 구동 음향 및 비디오 버퍼가 즉시 시작됩니다.
+        </p>
+      </div>
+
+      <button onclick="bootSystem()" class="w-full py-3.5 bg-amber-500 text-stone-950 font-bold rounded-lg hover:bg-amber-400 active:scale-95 transition-all text-xs tracking-widest uppercase shadow-lg shadow-amber-500/10 flex items-center justify-center gap-2">
+        <i data-lucide="power" class="w-4 h-4"></i>
+        시스템 시동 및 복원 기동 (BOOT)
+      </button>
+    </div>
+  </div>
+
+  <!-- 네비게이션 헤더 -->
+  <header class="bg-stone-900 border-b border-stone-800 p-4 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-amber-500 rounded flex items-center justify-center text-stone-950 font-bold shadow-lg shadow-amber-500/10">
+          <i data-lucide="clapperboard" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-stone-100">RETRO CINE & VTR STUDIO</h1>
+          <p class="text-xs text-amber-500/80 font-mono">Analog Multi-Media Restoration Console v3.1</p>
+        </div>
+      </div>
+      
+      <!-- 주메뉴 탭 스위치 -->
+      <div class="flex bg-stone-950 p-1 rounded-lg border border-stone-800">
+        <button id="tab-film-btn" onclick="switchTab('film')" class="flex items-center gap-2 px-5 py-2 rounded-md font-bold text-sm transition-all duration-200 bg-amber-500 text-stone-950 shadow-inner">
+          <i data-lucide="film" class="w-4 h-4"></i>
+          8/16mm 필름 영사기
+        </button>
+        <button id="tab-vtr-btn" onclick="switchTab('vtr')" class="flex items-center gap-2 px-5 py-2 rounded-md font-bold text-sm transition-all duration-200 text-stone-400 hover:text-stone-200">
+          <i data-lucide="tv" class="w-4 h-4"></i>
+          SAMSUNG VTR 데크
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 가상 카메라 리소스 및 전역 파이프라인 관리 -->
+  <video id="shared-video" class="hidden" autoplay loop muted playsinline></video>
+  <audio id="ambient-audio" loop class="hidden"></audio>
+
+  <!-- 메인 작업 공간 -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- 왼쪽 사이드바: 미디어 입력 소스 제어판 (공통) -->
+    <div class="lg:col-span-3 flex flex-col gap-5">
+      
+      <!-- 미디어 소스 유닛 -->
+      <div class="bg-stone-900 border border-stone-800 rounded-xl p-4 shadow-xl flex flex-col gap-4">
+        <div class="border-b border-stone-800 pb-2 flex items-center justify-between">
+          <h3 class="font-bold text-stone-300 text-sm flex items-center gap-2">
+            <i data-lucide="video" class="w-4 h-4 text-amber-500"></i> 미디어 소스 선택
+          </h3>
+          <span id="source-status" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="enableCamera()" class="p-3 bg-stone-850 hover:bg-stone-800 active:bg-amber-500/20 rounded-lg border border-stone-800 flex flex-col items-center gap-1.5 text-xs text-stone-300 transition-all">
+            <i data-lucide="camera" class="w-5 h-5 text-amber-500"></i>
+            <span>실시간 카메라</span>
+          </button>
+          
+          <label class="p-3 bg-stone-850 hover:bg-stone-800 rounded-lg border border-stone-800 flex flex-col items-center gap-1.5 text-xs text-stone-300 cursor-pointer transition-all">
+            <i data-lucide="upload" class="w-5 h-5 text-amber-500"></i>
+            <span>동영상 파일 업로드</span>
+            <input type="file" id="video-file-input" accept="video/*" class="hidden" onchange="handleVideoUpload(event)">
+          </label>
+        </div>
+
+        <!-- 샘플 클립 선택 -->
+        <div class="flex flex-col gap-1.5 mt-2">
+          <p class="text-[11px] text-stone-500 font-mono">DEMO SAMPLE CLIPS</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="loadSampleVideo('https://assets.mixkit.co/videos/preview/mixkit-vintage-street-with-cars-and-people-34289-large.mp4')" class="text-[11px] text-left px-2.5 py-1.5 bg-stone-950 border border-stone-800 rounded text-stone-400 hover:text-amber-500 hover:border-amber-500/30 truncate">
+              🚗 70년대 클래식 스트리트
+            </button>
+            <button onclick="loadSampleVideo('https://assets.mixkit.co/videos/preview/mixkit-family-playing-in-the-garden-41584-large.mp4')" class="text-[11px] text-left px-2.5 py-1.5 bg-stone-950 border border-stone-800 rounded text-stone-400 hover:text-amber-500 hover:border-amber-500/30 truncate">
+              🏡 8mm 홈 무비 비디오
+            </button>
+          </div>
+        </div>
+
+        <!-- 미디어 정보 패널 -->
+        <div class="bg-stone-950 p-3 rounded-lg border border-stone-850 text-xs font-mono text-stone-400 space-y-1">
+          <div class="flex justify-between"><span class="text-stone-600">입력 소스:</span> <span id="info-source-type" class="text-amber-500">기본 대기화면</span></div>
+          <div class="flex justify-between"><span class="text-stone-600">가로세로:</span> <span id="info-resolution">640 x 480</span></div>
+          <div class="flex justify-between"><span class="text-stone-600">FPS:</span> <span id="info-fps" class="text-emerald-500">30fps</span></div>
+        </div>
+      </div>
+
+      <!-- 아날로그 사운드 제어판 -->
+      <div class="bg-stone-900 border border-stone-800 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+        <h3 class="font-bold text-stone-300 text-sm flex items-center gap-2 border-b border-stone-800 pb-2">
+          <i data-lucide="volume-2" class="w-4 h-4 text-amber-500"></i> 사운드 이펙트 발전기
+        </h3>
+        
+        <div class="space-y-4">
+          <!-- 마스터 전원 / 사운드 볼륨 -->
+          <div>
+            <div class="flex justify-between text-xs text-stone-400 mb-1">
+              <span>기기 작동 음향</span>
+              <span id="sound-vol-label" class="font-mono text-amber-500">30%</span>
+            </div>
+            <input type="range" id="sound-volume" min="0" max="100" value="30" oninput="updateAmbientVolume()" class="w-full accent-amber-500 bg-stone-950 h-1.5 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-850 flex items-center justify-between">
+            <span class="text-xs text-stone-400 flex flex-col">
+              <strong class="text-stone-300">오디오 시뮬레이터</strong>
+              <span class="text-[10px] text-stone-500">기계 모터 & 노이즈 재생</span>
+            </span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="ambient-sound-toggle" onchange="toggleAmbientSound()" class="sr-only peer">
+              <div class="w-9 h-5 bg-stone-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-stone-400 after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 레트로 필터 가이드 -->
+      <div class="bg-stone-900 border border-stone-800 rounded-xl p-4 shadow-xl text-xs space-y-2 text-stone-400">
+        <h4 class="font-bold text-stone-300 text-sm flex items-center gap-1.5">
+          <i data-lucide="help-circle" class="w-4 h-4 text-amber-500"></i> 이용 가이드
+        </h4>
+        <p class="leading-relaxed">
+          1. <b class="text-stone-200">미디어 소스</b>에서 카메라를 연동하거나 원하시는 동영상 파일을 드롭다운하세요.<br>
+          2. <b class="text-stone-200">8/16mm 필름 영사기</b> 탭에서는 입체적인 영사기 기기 제어와 그레인을 오버레이할 수 있습니다.<br>
+          3. <b class="text-stone-200">VTR 홈 비디오</b> 탭에서는 카세트가 실제로 가동되는 레트로 90년대 CRT TV 및 비디오 레코더를 모사해 볼 수 있습니다.
+        </p>
+      </div>
+    </div>
+
+    <!-- 중앙/오른쪽: 콘텐츠 영역 (탭 전환) -->
+    <div class="lg:col-span-9 flex flex-col gap-6">
+      
+      <!-- [탭 1] 8mm/16mm 필름 영사기 화면 구성 (Revue Lux Sound 80 복각) -->
+      <div id="tab-film-section" class="flex flex-col gap-6">
+        
+        <!-- 실물 스타일 영사기 마운트 & 스크린 파트 -->
+        <div class="bg-stone-900 border-4 border-stone-800 rounded-3xl p-6 shadow-2xl relative">
+          <!-- 탑 플레이트 릴 시각 구조 (Revue Lux Sound 80 릴 세팅) -->
+          <div class="flex justify-between items-end px-12 -mb-2 relative z-0">
+            <!-- 왼쪽 송출 릴 (피더 릴) -->
+            <div class="flex flex-col items-center">
+              <div id="reel-feeder" class="w-44 h-44 rounded-full border-[6px] border-stone-700 bg-stone-950/40 relative flex items-center justify-center shadow-lg transition-transform duration-100 ease-linear origin-center">
+                <!-- 릴 스포크 구조 -->
+                <div class="absolute w-1.5 h-full bg-stone-700"></div>
+                <div class="absolute w-full h-1.5 bg-stone-700"></div>
+                <div class="absolute w-full h-full rounded-full border-4 border-transparent border-t-stone-600 border-b-stone-600 rotate-45"></div>
+                <!-- 하프 엠프티 릴 상태 투영 -->
+                <div class="w-32 h-32 rounded-full border-8 border-amber-600/20 absolute"></div>
+                <div class="w-12 h-12 bg-stone-800 rounded-full border-4 border-stone-900 z-10 flex items-center justify-center">
+                  <div class="w-3 h-3 bg-stone-950 rounded-full"></div>
+                </div>
+              </div>
+              <span class="text-[10px] text-stone-500 font-mono mt-1">FEED REEL (SUPPLY)</span>
+            </div>
+
+            <!-- 영사기 투사 광원 데코레이션 효과 -->
+            <div class="h-10 w-44 relative overflow-hidden opacity-30">
+              <div class="projector-beam w-full h-full"></div>
+            </div>
+
+            <!-- 오른쪽 감기 릴 (테이크업 릴) -->
+            <div class="flex flex-col items-center">
+              <div id="reel-takeup" class="w-36 h-36 rounded-full border-[6px] border-stone-600 bg-stone-950/40 relative flex items-center justify-center shadow-lg transition-transform duration-100 ease-linear origin-center">
+                <div class="absolute w-1.5 h-full bg-stone-600"></div>
+                <div class="absolute w-full h-1.5 bg-stone-600"></div>
+                <div class="absolute w-full h-full rounded-full border-4 border-transparent border-t-stone-500 border-b-stone-500 rotate-12"></div>
+                <!-- 감겨 있는 필름 시각 레이어 -->
+                <div class="w-24 h-24 rounded-full border-[10px] border-amber-600/30 absolute"></div>
+                <div class="w-10 h-10 bg-stone-700 rounded-full border-4 border-stone-900 z-10 flex items-center justify-center">
+                  <div class="w-2.5 h-2.5 bg-stone-950 rounded-full"></div>
+                </div>
+              </div>
+              <span class="text-[10px] text-stone-500 font-mono mt-1">TAKE-UP REEL (RECEIVE)</span>
+            </div>
+          </div>
+
+          <!-- 메인 필름 영사 스크린 (시네 캔버스 주입구) -->
+          <div class="bg-stone-950 border-[16px] border-stone-950 rounded-2xl overflow-hidden shadow-inner relative z-10 crt-screen">
+            <!-- 시네 스크린 전면 캔버스 -->
+            <div class="relative w-full aspect-video flex items-center justify-center bg-black overflow-hidden">
+              <canvas id="film-canvas" class="w-full h-full object-contain film-jitter-16"></canvas>
+              
+              <!-- 필름 그레인 오버레이 1 (Pinterest 1) -->
+              <div id="film-grain-1" class="absolute inset-0 pointer-events-none opacity-40 mix-blend-overlay hidden" 
+                   style="background-image: url('https://i.pinimg.com/originals/b7/95/fc/b795fc5853a1f187e92fa83d5aa7c4ba.gif'); background-size: cover;"></div>
+              
+              <!-- 필름 그레인 오버레이 2 (Pinterest 2) -->
+              <div id="film-grain-2" class="absolute inset-0 pointer-events-none opacity-30 mix-blend-difference hidden" 
+                   style="background-image: url('https://i.pinimg.com/originals/1f/a8/4f/1fa84f1d7d4ad96dd51f81804847967a.gif'); background-size: cover;"></div>
+
+              <!-- 가상 영사 마스크 (비네트 / 상영 테두리) -->
+              <div class="absolute inset-0 border-[20px] border-black/80 rounded-xl pointer-events-none"></div>
+              
+              <!-- 영사 정지 시 오버레이 화면 -->
+              <div id="projector-off-overlay" class="absolute inset-0 bg-stone-950/90 flex flex-col items-center justify-center text-center p-6 z-20">
+                <div class="w-16 h-16 rounded-full bg-stone-900/80 flex items-center justify-center border border-stone-800 text-amber-500 mb-3 animate-pulse">
+                  <i data-lucide="power" class="w-8 h-8"></i>
+                </div>
+                <h4 class="text-lg font-bold text-stone-300">REVUE LUX SOUND 80</h4>
+                <p class="text-xs text-stone-500 font-mono mt-1">READY TO PROJECT · PRESS POWER ON</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- REVUE LUX SOUND 80 데크 컨트롤 라벨 패널 (하단 메탈 마운트) -->
+          <div class="bg-stone-850 mt-4 rounded-xl p-4 border border-stone-750 flex flex-col md:flex-row items-center justify-between gap-4 relative z-10 shadow-lg">
+            
+            <!-- 기기 로고 플레이트 -->
+            <div class="flex items-center gap-3">
+              <div class="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-start">
+                <span class="text-[9px] text-stone-500 tracking-widest font-mono">REVERB SOUND DECK</span>
+                <span class="text-xs font-bold text-amber-400 tracking-wider">REVUE <span class="text-stone-300 text-[10px]">lux sound 80</span></span>
+              </div>
+              <div class="px-2 py-0.5 bg-yellow-500/10 border border-yellow-500/20 rounded text-[10px] text-yellow-500 font-bold tracking-widest">
+                STEREO
+              </div>
+            </div>
+
+            <!-- 하이브리드 노브 및 램프 제어 컨트롤 유닛 -->
+            <div class="flex items-center gap-4 flex-wrap justify-center">
+              <!-- 주전원 마스터 토글 -->
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-[10px] text-stone-500 font-mono">POWER SYSTEM</span>
+                <button id="projector-power" onclick="toggleProjectorPower()" class="w-12 h-12 rounded-full bg-stone-950 border-2 border-stone-700 flex items-center justify-center hover:border-amber-500 transition-all shadow-inner active:scale-95">
+                  <div id="power-bulb" class="w-4 h-4 rounded-full bg-stone-800 border border-stone-900 transition-all shadow-md"></div>
+                </button>
+              </div>
+
+              <!-- 규격 셀렉터 -->
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-[10px] text-stone-500 font-mono">FILM FORMAT</span>
+                <div class="bg-stone-950 p-1 rounded-lg border border-stone-800 flex gap-1">
+                  <button id="format-8-btn" onclick="selectFilmFormat('8mm')" class="px-3 py-1 rounded text-xs font-bold transition-all bg-amber-500 text-stone-950">8mm</button>
+                  <button id="format-16-btn" onclick="selectFilmFormat('16mm')" class="px-3 py-1 rounded text-xs font-bold text-stone-400 hover:text-stone-200 transition-all">16mm</button>
+                </div>
+              </div>
+
+              <!-- 컬러 모드 토글 -->
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-[10px] text-stone-500 font-mono">COLOR GRADING</span>
+                <div class="bg-stone-950 p-1 rounded-lg border border-stone-800 flex gap-1">
+                  <button id="color-rgb-btn" onclick="selectFilmColor('color')" class="px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-stone-950">컬러</button>
+                  <button id="color-bw-btn" onclick="selectFilmColor('bw')" class="px-2.5 py-1 rounded text-xs font-bold text-stone-400 hover:text-stone-200">흑백</button>
+                  <button id="color-sepia-btn" onclick="selectFilmColor('sepia')" class="px-2.5 py-1 rounded text-xs font-bold text-stone-400 hover:text-stone-200">세피아</button>
+                </div>
+              </div>
+
+              <!-- 그레인 소스 셀렉터 -->
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-[10px] text-stone-500 font-mono">GRAIN TYPE</span>
+                <select id="grain-source" onchange="applyGrainType()" class="bg-stone-950 border border-stone-800 rounded px-2.5 py-1.5 text-xs text-stone-300 focus:outline-none focus:border-amber-500">
+                  <option value="both" selected>양대 오버레이 복합</option>
+                  <option value="grain1">그레인 스타일 1 (Fine)</option>
+                  <option value="grain2">그레인 스타일 2 (Heavy)</option>
+                  <option value="none">그레인 오프 (Off)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 레코딩 및 보관 장치 -->
+            <div class="flex items-center gap-2">
+              <button id="record-film-btn" onclick="toggleFilmRecording()" class="flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-xs transition-all disabled:opacity-50" disabled>
+                <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                <span id="record-text">필름 녹화하기</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 슬라이더 미세 피치 튜닝 판넬 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-stone-900 border border-stone-800 p-4 rounded-xl flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-stone-400">
+              <span>스크래치 밀도 (올드 필름 스티치)</span>
+              <span id="label-scratch-rate" class="font-mono text-amber-500">중간 (5%)</span>
+            </div>
+            <input type="range" id="scratch-rate" min="0" max="20" value="5" class="w-full accent-amber-500 bg-stone-950 h-1.5 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <div class="bg-stone-900 border border-stone-800 p-4 rounded-xl flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-stone-400">
+              <span>렌즈 조도 플리커 (Flicker) 강도</span>
+              <span id="label-flicker-rate" class="font-mono text-amber-500">강함 (30%)</span>
+            </div>
+            <input type="range" id="flicker-rate" min="0" max="60" value="30" class="w-full accent-amber-500 bg-stone-950 h-1.5 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <div class="bg-stone-900 border border-stone-800 p-4 rounded-xl flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-stone-400">
+              <span>필름 상영 프레임 레이트 (FPS)</span>
+              <span id="label-fps-selector" class="font-mono text-amber-500">18 FPS (8mm 클래식)</span>
+            </div>
+            <input type="range" id="film-fps" min="12" max="30" value="18" step="1" oninput="updateFilmFpsLabel()" class="w-full accent-amber-500 bg-stone-950 h-1.5 rounded-lg appearance-none cursor-pointer">
+          </div>
+        </div>
+      </div>
+
+      <!-- [탭 2] SAMSUNG VTR 데크 구성 (Samsung SV-7000 복각) -->
+      <div id="tab-vtr-section" class="flex flex-col gap-6 hidden">
+        
+        <!-- CRT 텔레비전 모니터 마운트 -->
+        <div class="bg-stone-900 border-4 border-stone-800 rounded-3xl p-6 shadow-2xl relative">
+          <div class="text-center mb-2">
+            <span class="text-[11px] text-stone-500 tracking-widest font-mono">CRT MONITOR & SIGNAL ANALYZER</span>
+          </div>
+
+          <!-- CRT 브라운관 스크린 어셈블리 -->
+          <div class="bg-stone-950 border-[14px] border-stone-900 rounded-3xl overflow-hidden shadow-2xl relative crt-screen">
+            <div class="relative w-full aspect-[4/3] max-h-[500px] flex items-center justify-center bg-black overflow-hidden">
+              <canvas id="vtr-canvas" class="w-full h-full object-contain"></canvas>
+              
+              <!-- VTR 오버레이 정적 글리치 GIF (Giphy) -->
+              <div id="vtr-static-overlay" class="absolute inset-0 pointer-events-none opacity-20 mix-blend-screen hidden" 
+                   style="background-image: url('https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYjRmeGx4bDNtOXMxd3A4Y3hsMDV3MzQwZzZxemFla2xud3g1bGE4dSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Yqn9tE2E00k4U/giphy.gif'); background-size: cover;"></div>
+
+              <!-- 브라운관 오목형 왜곡 필터 마스크 -->
+              <div class="absolute inset-0 pointer-events-none shadow-[inset_0_0_100px_rgba(0,0,0,0.9)]"></div>
+
+              <!-- 우측 상단 OSD 디스플레이 정보 -->
+              <div class="absolute top-4 left-4 text-emerald-500 font-mono text-xs space-y-1 drop-shadow-[0_2px_2px_rgba(0,0,0,1)] z-25">
+                <div class="flex items-center gap-1.5">
+                  <span id="osd-play-status" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span id="osd-text-mode" class="font-bold">STOP</span>
+                </div>
+                <div id="osd-timer" class="text-sm tracking-widest">00:00:00</div>
+                <div id="osd-tracking-percent" class="text-[10px] text-emerald-600">TRACKING: 100% (NORMAL)</div>
+              </div>
+
+              <!-- VHS 테이프가 삽입되지 않았거나 정지 상태일 때의 화면 가이드 -->
+              <div id="vtr-no-signal" class="absolute inset-0 bg-blue-900/40 flex flex-col items-center justify-center text-center p-6 z-20">
+                <div class="w-20 h-20 text-yellow-400 mb-3 animate-pulse opacity-80">
+                  <i data-lucide="inbox" class="w-20 h-20 stroke-1"></i>
+                </div>
+                <h4 class="text-2xl font-bold text-yellow-400 font-mono tracking-widest uppercase">INSERT VIDEO CASSETTE</h4>
+                <p class="text-xs text-stone-300 font-mono mt-2">SAMSUNG TAPE PLAYER DECK · NO SIGNAL INPUT</p>
+                <button onclick="simulateTapeInsert()" class="mt-4 px-4 py-2 bg-yellow-500 text-stone-950 font-bold rounded-lg text-xs shadow-lg hover:bg-yellow-400 transition-all">
+                  📼 가상 비디오 카세트 테이프 즉시 삽입
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 실물 삼성 VTR 컨트롤 데크 유닛 (SV-7000 완벽 복제 레이아웃) -->
+          <div class="bg-gradient-to-b from-stone-800 to-stone-900 mt-6 rounded-2xl p-5 border-t border-stone-700 shadow-xl border border-stone-850">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+              
+              <!-- 왼쪽 사이드: 삼성 브랜딩 및 7세그먼트 카운터 디스플레이 -->
+              <div class="md:col-span-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-stone-700 pb-2">
+                  <span class="text-lg font-extrabold text-stone-300 tracking-wider">SAMSUNG</span>
+                  <span class="text-[9px] text-stone-500 font-mono">SV-7000 HI-FI RECORDER</span>
+                </div>
+                
+                <!-- LED 디지털 카운터 -->
+                <div class="bg-stone-950 border border-stone-750 px-4 py-2.5 rounded-lg flex items-center justify-between shadow-inner">
+                  <div class="flex flex-col">
+                    <span class="text-[8px] text-stone-600 font-mono">TAPE COUNTER</span>
+                    <span id="vtr-digital-counter" class="text-2xl font-bold tracking-widest text-emerald-500 digital-font">0000</span>
+                  </div>
+                  <button onclick="resetTapeCounter()" class="px-2 py-1 bg-stone-850 border border-stone-750 rounded text-[9px] text-stone-400 hover:text-stone-200">
+                    RESET
+                  </button>
+                </div>
+              </div>
+
+              <!-- 가운데 영역: 카세트 테이프 슬롯 투입부 및 가동 상태 -->
+              <div class="md:col-span-5 flex flex-col gap-2">
+                <div class="text-center">
+                  <span class="text-[9px] text-stone-500 font-mono tracking-widest uppercase">AUTO LOADING MECHANISM</span>
+                </div>
+                
+                <!-- 카세트 가상 주입 도어 -->
+                <div id="vtr-tape-door" class="w-full h-14 bg-stone-950 border-2 border-stone-700 rounded-xl relative flex items-center justify-center overflow-hidden shadow-inner transition-all">
+                  <div class="absolute inset-x-0 top-0 h-1 bg-stone-800"></div>
+                  <!-- 테이프 주입 플랩 라벨 -->
+                  <span id="vtr-door-label" class="text-xs text-stone-500 tracking-wider font-mono select-none">INSERT CASSETTE HERE</span>
+                  
+                  <!-- 카세트가 내부에서 가동 중일 때 보이는 스핀 그래픽 -->
+                  <div id="vtr-tape-active-reels" class="absolute inset-0 flex items-center justify-around px-8 hidden bg-stone-900/90 border border-amber-500/30">
+                    <div class="flex items-center gap-2">
+                      <div class="w-7 h-7 rounded-full border border-stone-700 relative animate-spin">
+                        <div class="absolute inset-x-0 top-1/2 -mt-0.5 h-1 bg-amber-500"></div>
+                        <div class="absolute inset-y-0 left-1/2 -ml-0.5 w-1 bg-amber-500"></div>
+                      </div>
+                      <span class="text-[10px] text-stone-400 font-mono">S-VHS</span>
+                    </div>
+                    <span class="text-[10px] text-amber-500 font-mono animate-pulse">L-CHIP RECORDING</span>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] text-stone-400 font-mono">HI-FI</span>
+                      <div class="w-7 h-7 rounded-full border border-stone-700 relative animate-spin">
+                        <div class="absolute inset-x-0 top-1/2 -mt-0.5 h-1 bg-amber-500"></div>
+                        <div class="absolute inset-y-0 left-1/2 -ml-0.5 w-1 bg-amber-500"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 오른쪽 사이드: 채널 튜너 다이얼 및 아날로그 주파수 (UHF / VHF) -->
+              <div class="md:col-span-3 flex justify-around items-center gap-4">
+                <!-- VHF 튜너 -->
+                <div class="flex flex-col items-center gap-1">
+                  <span class="text-[9px] text-stone-500 font-mono">VHF</span>
+                  <div id="vhf-dial" class="w-12 h-12 rounded-full border-2 border-stone-600 bg-stone-850 shadow flex items-center justify-center relative cursor-pointer active:rotate-45 transition-transform" onclick="rotateDial('vhf')">
+                    <div class="w-1 h-3 bg-stone-400 rounded absolute top-1"></div>
+                    <span class="text-[10px] text-stone-400 font-bold z-10 digital-font mt-1">CH4</span>
+                  </div>
+                </div>
+
+                <!-- UHF 튜너 -->
+                <div class="flex flex-col items-center gap-1">
+                  <span class="text-[9px] text-stone-500 font-mono">UHF</span>
+                  <div id="uhf-dial" class="w-12 h-12 rounded-full border-2 border-stone-600 bg-stone-850 shadow flex items-center justify-center relative cursor-pointer active:-rotate-45 transition-transform" onclick="rotateDial('uhf')">
+                    <div class="w-1 h-3 bg-stone-400 rounded absolute top-1"></div>
+                    <span class="text-[10px] text-stone-400 font-bold z-10 digital-font mt-1">CH13</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 정밀 택타일 작동 키보드 (SAMSUNG VTR 버튼바) -->
+            <div class="grid grid-cols-7 gap-2.5 mt-6 border-t border-stone-750 pt-5">
+              <button onclick="pressVtrKey('eject')" class="tactile-btn py-3.5 bg-zinc-700 text-zinc-100 rounded-lg text-xs font-bold hover:bg-zinc-650 flex flex-col items-center gap-1">
+                <i data-lucide="eject" class="w-4 h-4"></i>
+                <span>꺼내기 (EJECT)</span>
+              </button>
+              <button onclick="pressVtrKey('rec')" class="tactile-btn py-3.5 bg-red-800 text-red-100 rounded-lg text-xs font-bold hover:bg-red-700 flex flex-col items-center gap-1">
+                <i data-lucide="circle" class="w-4 h-4 text-red-400 fill-red-400"></i>
+                <span>녹화 (REC)</span>
+              </button>
+              <button id="vtr-btn-rew" onclick="pressVtrKey('rew')" class="tactile-btn py-3.5 bg-stone-700 text-stone-200 rounded-lg text-xs font-bold hover:bg-stone-650 flex flex-col items-center gap-1">
+                <i data-lucide="chevrons-left" class="w-4 h-4"></i>
+                <span>되감기 (REW)</span>
+              </button>
+              <button id="vtr-btn-play" onclick="pressVtrKey('play')" class="tactile-btn py-3.5 bg-stone-600 text-stone-100 rounded-lg text-xs font-bold hover:bg-stone-550 flex flex-col items-center gap-1">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>재생 (PLAY)</span>
+              </button>
+              <button id="vtr-btn-ff" onclick="pressVtrKey('ff')" class="tactile-btn py-3.5 bg-stone-700 text-stone-200 rounded-lg text-xs font-bold hover:bg-stone-650 flex flex-col items-center gap-1">
+                <i data-lucide="chevrons-right" class="w-4 h-4"></i>
+                <span>빨리감기 (FF)</span>
+              </button>
+              <button id="vtr-btn-stop" onclick="pressVtrKey('stop')" class="tactile-btn py-3.5 bg-stone-800 text-stone-300 rounded-lg text-xs font-bold hover:bg-stone-750 flex flex-col items-center gap-1">
+                <i data-lucide="square" class="w-4 h-4"></i>
+                <span>정지 (STOP)</span>
+              </button>
+              <button id="vtr-btn-pause" onclick="pressVtrKey('pause')" class="tactile-btn py-3.5 bg-stone-750 text-stone-300 rounded-lg text-xs font-bold hover:bg-stone-700 flex flex-col items-center gap-1">
+                <i data-lucide="pause" class="w-4 h-4"></i>
+                <span>일시정지</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 미세 트래킹 피치 설정 유닛 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-stone-900 border border-stone-800 p-4 rounded-xl flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-stone-400">
+              <span>수동 트래킹 제어 (TRACKING CHANGER)</span>
+              <span id="label-tracking" class="font-mono text-amber-500">최적 상태 (100%)</span>
+            </div>
+            <input type="range" id="tracking-knob" min="0" max="200" value="100" oninput="updateTrackingValue()" class="w-full accent-amber-500 bg-stone-950 h-1.5 rounded-lg appearance-none cursor-pointer">
+          </div>
+
+          <div class="bg-stone-900 border border-stone-800 p-4 rounded-xl flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-stone-400">
+              <span>색상 신호 주파수 (COLOR SIGNAL)</span>
+              <span class="font-mono text-amber-500">주파수 검출 자동</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-0.5">
+              <button id="vtr-color-on" onclick="setVtrColor(true)" class="py-1 bg-amber-500 text-stone-950 rounded text-xs font-bold">NTSC 컬러 모드</button>
+              <button id="vtr-color-off" onclick="setVtrColor(false)" class="py-1 bg-stone-950 text-stone-400 rounded text-xs border border-stone-800 hover:text-stone-200">PAL 흑백 모드</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 보관실 랙 트레이 (클라이언트 단에서 녹화 완료된 테이프들이 쌓이는 곳) -->
+      <div class="bg-stone-900 border border-stone-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="font-bold text-stone-300 text-sm flex items-center justify-between border-b border-stone-800 pb-2 mb-3">
+          <span class="flex items-center gap-2">
+            <i data-lucide="archive" class="w-4 h-4 text-amber-500"></i> 아날로그 매체 보관고 (Saved Rack)
+          </span>
+          <span class="text-xs font-mono text-stone-500">유저 레코딩 목록</span>
+        </h3>
+        
+        <div id="media-rack" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <!-- 비어있는 슬롯 디렉토리 데코 -->
+          <div class="border border-dashed border-stone-800 rounded-lg p-4 flex flex-col items-center justify-center text-center text-stone-600 text-xs">
+            <i data-lucide="folder-plus" class="w-6 h-6 mb-1"></i>
+            <span>녹화된 테이프 없음</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="bg-stone-950 border-t border-stone-900 text-center py-4 text-xs text-stone-600 font-mono">
+    © 2026 REVUE LUX & SAMSUNG VTR EMULATOR. SIMULATION MODE.
+  </footer>
+
+  <!-- 앱 팝업 얼럿 시스템 -->
+  <div id="custom-alert" class="fixed bottom-6 right-6 bg-stone-900 border-2 border-amber-500/50 p-4 rounded-xl shadow-2xl max-w-sm z-50 flex items-start gap-3 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500">
+      <i data-lucide="info" class="w-5 h-5"></i>
+    </div>
+    <div class="flex-grow">
+      <h5 class="text-xs font-bold text-amber-400 font-mono">SYSTEM ADVISORY</h5>
+      <p id="alert-message" class="text-xs text-stone-300 mt-0.5 leading-relaxed">경고 메시지가 표시됩니다.</p>
+    </div>
+    <button onclick="hideAlert()" class="text-stone-500 hover:text-stone-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+  </div>
+
+  <script>
+    // 전역 상태 변수들
+    let currentTab = 'film'; // 'film' or 'vtr'
+    let videoStream = null;
+    let cameraActive = false;
+    
+    // 오디오 시스템 컨텍스트
+    let audioCtx = null;
+    let motorOsc = null;
+    let clickGain = null;
+    let humOsc = null;
+    let whiteNoiseNode = null;
+    let mainVolumeNode = null;
+
+    // 미디어 레코더 변수
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+
+    // 필름 가동 상태
+    let isProjectorOn = false;
+    let filmColorMode = 'color'; // 'color', 'bw', 'sepia'
+    let filmFormat = '8mm'; // '8mm', '16mm'
+    let filmFrameCount = 0;
+    let scratchY = [];
+    let scratchX = [];
+
+    // VTR 가동 상태
+    let vtrPlayMode = 'STOP'; // 'STOP', 'PLAY', 'REC', 'REW', 'FF', 'PAUSE'
+    let vtrColorMode = true; // true = Color, false = B&W
+    let vtrTimer = 0;
+    let vtrTimerInterval = null;
+    let vtrTrackingError = 100; // 0 ~ 200 (100이 최상)
+    let tapeInserted = false;
+    let tapeCounter = 0;
+
+    // 가상 저장 랙 데이터베이스
+    let savedMediaList = [
+      {
+        id: 'sample-70s',
+        title: '70년대 아카이브 거리 (샘플)',
+        url: 'https://assets.mixkit.co/videos/preview/mixkit-vintage-street-with-cars-and-people-34289-large.mp4',
+        type: 'film',
+        timestamp: '1975-10-12'
+      }
+    ];
+
+    // 공유 비디오 소스 객체 바인딩
+    const sharedVideo = document.getElementById('shared-video');
+    const filmCanvas = document.getElementById('film-canvas');
+    const filmCtx = filmCanvas.getContext('2d');
+    const vtrCanvas = document.getElementById('vtr-canvas');
+    const vtrCtx = vtrCanvas.getContext('2d');
+
+    // 초기 로딩 프로세스
+    window.onload = function() {
+      lucide.createIcons();
+      
+      // 비디오 에러 리스너 사전 부착 (NotSupportedError 근절)
+      sharedVideo.addEventListener('error', (e) => {
+        console.warn("비디오 리소스 연동 지연 혹은 미지원 포맷 감지. 자체 에뮬레이션 신호로 전환합니다.");
+        // 에러 시 브라우저가 계속 부하를 받지 않도록 src 속성을 비워 줍니다.
+        sharedVideo.removeAttribute('src');
+        document.getElementById('info-source-type').innerText = "기본 테스트 패턴";
+        document.getElementById('info-source-type').className = "text-amber-500 font-bold";
+      });
+
+      // 스크래치 최초 임의 좌표 할당
+      for (let i = 0; i < 4; i++) {
+        scratchX.push(Math.random());
+        scratchY.push(Math.random());
+      }
+
+      // 기본 비디오 준비
+      sharedVideo.src = savedMediaList[0].url;
+      sharedVideo.load();
+
+      // 영사 처리 루프 및 VTR 처리 루프 가동
+      requestAnimationFrame(renderFilmLoop);
+      requestAnimationFrame(renderVtrLoop);
+
+      // 랙 카테고리 렌더링
+      renderSavedRack();
+    };
+
+    // 브라우저 자동재생 제약 우회를 위한 전체 시스템 활성화 부팅 로직
+    function bootSystem() {
+      // 1. 가상 사운드 합성기 생성 및 가동
+      initAudioContext();
+      if (audioCtx) {
+        audioCtx.resume().catch(err => console.log("Audio resume error:", err));
+      }
+
+      // 2. 소리 켜짐 UI 연동 설정
+      document.getElementById('ambient-sound-toggle').checked = true;
+      refreshDeviceSounds();
+
+      // 3. 비디오 자원 재생 시도 (사용자 상호작용 후 발생하므로 자동재생 에러가 완전 해결됨)
+      sharedVideo.play()
+        .then(() => {
+          document.getElementById('source-status').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+        })
+        .catch(err => {
+          console.warn("비디오 버퍼 재생 대기:", err);
+        });
+
+      // 4. 기동용 BIOS 오버레이 페이드 아웃 및 제거
+      const bootOverlay = document.getElementById('boot-overlay');
+      bootOverlay.style.opacity = '0';
+      setTimeout(() => {
+        bootOverlay.classList.add('hidden');
+      }, 500);
+
+      showAlert("아날로그 시스템 가동 완료! 8mm 영사기와 VTR 복원 콘솔이 준비되었습니다.");
+    }
+
+    // 얼럿 알림 시스템
+    function showAlert(msg) {
+      document.getElementById('alert-message').innerText = msg;
+      const alertBox = document.getElementById('custom-alert');
+      alertBox.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      
+      setTimeout(() => {
+        hideAlert();
+      }, 5000);
+    }
+
+    function hideAlert() {
+      const alertBox = document.getElementById('custom-alert');
+      alertBox.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+    }
+
+    // 탭 전환 핸들러
+    function switchTab(tab) {
+      currentTab = tab;
+      
+      const tabFilmBtn = document.getElementById('tab-film-btn');
+      const tabVtrBtn = document.getElementById('tab-vtr-btn');
+      const filmSec = document.getElementById('tab-film-section');
+      const vtrSec = document.getElementById('tab-vtr-section');
+
+      if (tab === 'film') {
+        tabFilmBtn.className = "flex items-center gap-2 px-5 py-2 rounded-md font-bold text-sm transition-all duration-200 bg-amber-500 text-stone-950 shadow-inner";
+        tabVtrBtn.className = "flex items-center gap-2 px-5 py-2 rounded-md font-bold text-sm transition-all duration-200 text-stone-400 hover:text-stone-200";
+        filmSec.classList.remove('hidden');
+        vtrSec.classList.add('hidden');
+      } else {
+        tabVtrBtn.className = "flex items-center gap-2 px-5 py-2 rounded-md font-bold text-sm transition-all duration-200 bg-amber-500 text-stone-950 shadow-inner";
+        tabFilmBtn.className = "flex items-center gap-2 px-5 py-2 rounded-md font-bold text-sm transition-all duration-200 text-stone-400 hover:text-stone-200";
+        vtrSec.classList.remove('hidden');
+        filmSec.classList.add('hidden');
+      }
+      
+      // 탭 전환 시 오디오 리프레시 및 상태 체크
+      refreshDeviceSounds();
+    }
+
+    // Web Audio API 이펙터 가상 엔진 구축
+    function initAudioContext() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      
+      // 마스터 볼륨 마운트
+      mainVolumeNode = audioCtx.createGain();
+      mainVolumeNode.gain.value = 0.3; // 기본 볼륨 30%
+      mainVolumeNode.connect(audioCtx.destination);
+
+      // 1. 모터 회전 저음 험 노이즈 생성기
+      motorOsc = audioCtx.createOscillator();
+      motorOsc.type = 'sawtooth';
+      motorOsc.frequency.value = 45; // 45Hz 모터 진동
+      
+      let motorFilter = audioCtx.createBiquadFilter();
+      motorFilter.type = 'lowpass';
+      motorFilter.frequency.value = 90; // 저역만 통과
+
+      let motorGain = audioCtx.createGain();
+      motorGain.gain.value = 0.15;
+
+      motorOsc.connect(motorFilter);
+      motorFilter.connect(motorGain);
+      motorGain.connect(mainVolumeNode);
+      motorOsc.start();
+
+      // 2. 화이트 노이즈 제너레이터 (필름 입자 & 테이프 히스 사운드)
+      let bufferSize = 2 * audioCtx.sampleRate;
+      let noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      let output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      whiteNoiseNode = audioCtx.createBufferSource();
+      whiteNoiseNode.buffer = noiseBuffer;
+      whiteNoiseNode.loop = true;
+
+      let noiseFilter = audioCtx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 1000;
+      noiseFilter.Q.value = 0.5;
+
+      let noiseGain = audioCtx.createGain();
+      noiseGain.gain.value = 0.04; // 미세 볼륨
+
+      whiteNoiseNode.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(mainVolumeNode);
+      whiteNoiseNode.start();
+
+      // 3. 필름 영사기 특유의 '딸깍딸깍' 메카닉 태핑 사운드 생성
+      clickGain = audioCtx.createGain();
+      clickGain.gain.value = 0;
+      clickGain.connect(mainVolumeNode);
+
+      // 주기적 영사기 클릭 생성기 트리거
+      setInterval(() => {
+        if (isProjectorOn && currentTab === 'film') {
+          let clickOsc = audioCtx.createOscillator();
+          clickOsc.type = 'triangle';
+          clickOsc.frequency.setValueAtTime(150, audioCtx.currentTime);
+          clickOsc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 0.05);
+
+          let individualGain = audioCtx.createGain();
+          individualGain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+          individualGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+
+          clickOsc.connect(individualGain);
+          individualGain.connect(clickGain);
+          clickOsc.start();
+          clickOsc.stop(audioCtx.currentTime + 0.05);
+        }
+      }, 1000 / 18); // 18fps 상영 스피드로 딸깍거림 동기화
+    }
+
+    // 디바이스 음량 수정 및 상태 정비
+    function updateAmbientVolume() {
+      const vol = document.getElementById('sound-volume').value;
+      document.getElementById('sound-vol-label').innerText = `${vol}%`;
+      
+      if (mainVolumeNode) {
+        mainVolumeNode.gain.setValueAtTime(vol / 100, audioCtx ? audioCtx.currentTime : 0);
+      }
+    }
+
+    function toggleAmbientSound() {
+      const active = document.getElementById('ambient-sound-toggle').checked;
+      if (active) {
+        initAudioContext();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(err => console.log(err));
+        }
+        refreshDeviceSounds();
+        showAlert("실감 아날로그 사운드 제너레이터 가동 완료");
+      } else {
+        muteAllDeviceSounds();
+      }
+    }
+
+    function muteAllDeviceSounds() {
+      if (clickGain) clickGain.gain.value = 0;
+      if (mainVolumeNode) mainVolumeNode.gain.value = 0;
+    }
+
+    function refreshDeviceSounds() {
+      const active = document.getElementById('ambient-sound-toggle').checked;
+      if (!active || !audioCtx) return;
+
+      // 마스터 복귀
+      const vol = document.getElementById('sound-volume').value;
+      mainVolumeNode.gain.setValueAtTime(vol / 100, audioCtx.currentTime);
+
+      if (currentTab === 'film' && isProjectorOn) {
+        clickGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+      } else if (currentTab === 'vtr' && (vtrPlayMode === 'PLAY' || vtrPlayMode === 'FF' || vtrPlayMode === 'REW' || vtrPlayMode === 'REC')) {
+        clickGain.gain.setValueAtTime(0, audioCtx.currentTime); // VTR은 부드러운 화이트 험 위주
+      } else {
+        clickGain.gain.setValueAtTime(0, audioCtx.currentTime);
+      }
+    }
+
+    // 미디어: 웹캠 연동
+    function enableCamera() {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false })
+          .then(stream => {
+            videoStream = stream;
+            sharedVideo.srcObject = stream;
+            sharedVideo.play().catch(err => console.warn(err));
+            cameraActive = true;
+
+            document.getElementById('source-status').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+            document.getElementById('info-source-type').innerText = "실시간 웹캠 (LIVE)";
+            document.getElementById('info-resolution').innerText = "640 x 480";
+            
+            showAlert("실시간 카메라가 정상 연동되었습니다.");
+          })
+          .catch(err => {
+            console.error("카메라 연동 실패:", err);
+            showAlert("카메라 리소스를 확보할 수 없습니다. 보안 설정을 점검하십시오.");
+          });
+      } else {
+        showAlert("웹 브라우저가 카메라 디바이스 연동을 지원하지 않습니다.");
+      }
+    }
+
+    // 미디어: 파일 로컬 업로드
+    function handleVideoUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        if (videoStream) {
+          videoStream.getTracks().forEach(track => track.stop());
+          sharedVideo.srcObject = null;
+        }
+
+        const fileURL = URL.createObjectURL(file);
+        sharedVideo.src = fileURL;
+        sharedVideo.load();
+        sharedVideo.play().catch(err => console.warn(err));
+        cameraActive = false;
+
+        document.getElementById('source-status').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+        document.getElementById('info-source-type').innerText = file.name;
+        document.getElementById('info-resolution').innerText = "사용자 비디오 스케일";
+
+        showAlert("사용자 동영상이 로드되었습니다.");
+      }
+    }
+
+    // 미디어: 데모 샘플 로드
+    function loadSampleVideo(url) {
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        sharedVideo.srcObject = null;
+      }
+      sharedVideo.src = url;
+      sharedVideo.load();
+      sharedVideo.play().catch(err => console.warn(err));
+      cameraActive = false;
+
+      document.getElementById('source-status').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+      document.getElementById('info-source-type').innerText = "샘플 동영상 비디오";
+      
+      showAlert("아날로그 샘플 비디오가 로딩되었습니다.");
+    }
+
+
+    /* ==========================================
+       [탭 1] 8mm/16mm 필름 영사기 비디오 프로세서
+       ========================================== */
+
+    function toggleProjectorPower() {
+      isProjectorOn = !isProjectorOn;
+      const bulb = document.getElementById('power-bulb');
+      const overlay = document.getElementById('projector-off-overlay');
+      const recBtn = document.getElementById('record-film-btn');
+
+      if (isProjectorOn) {
+        bulb.className = "w-4 h-4 rounded-full bg-amber-400 border border-amber-300 transition-all shadow-[0_0_15px_rgba(251,191,36,1)]";
+        overlay.classList.add('hidden');
+        recBtn.removeAttribute('disabled');
+        showAlert("영사기 메인 광학 램프 점등 - 상영을 개시합니다.");
+      } else {
+        bulb.className = "w-4 h-4 rounded-full bg-stone-800 border border-stone-900 transition-all shadow-md";
+        overlay.classList.remove('hidden');
+        recBtn.setAttribute('disabled', 'true');
+        showAlert("영사기 램프가 소등되었습니다.");
+        if (isRecording) stopFilmRecording();
+      }
+
+      refreshDeviceSounds();
+    }
+
+    // 규격 포맷 선택
+    function selectFilmFormat(format) {
+      filmFormat = format;
+      const f8 = document.getElementById('format-8-btn');
+      const f16 = document.getElementById('format-16-btn');
+
+      if (format === '8mm') {
+        f8.className = "px-3 py-1 rounded text-xs font-bold transition-all bg-amber-500 text-stone-950";
+        f16.className = "px-3 py-1 rounded text-xs font-bold text-stone-400 hover:text-stone-200 transition-all";
+        filmCanvas.className = "w-full h-full object-contain film-jitter-8";
+        document.getElementById('film-fps').value = 18;
+      } else {
+        f16.className = "px-3 py-1 rounded text-xs font-bold transition-all bg-amber-500 text-stone-950";
+        f8.className = "px-3 py-1 rounded text-xs font-bold text-stone-400 hover:text-stone-200 transition-all";
+        filmCanvas.className = "w-full h-full object-contain film-jitter-16";
+        document.getElementById('film-fps').value = 24;
+      }
+      updateFilmFpsLabel();
+    }
+
+    // 필름 색상 선택
+    function selectFilmColor(mode) {
+      filmColorMode = mode;
+      const rgb = document.getElementById('color-rgb-btn');
+      const bw = document.getElementById('color-bw-btn');
+      const sepia = document.getElementById('color-sepia-btn');
+
+      // 리셋 클래스
+      rgb.className = bw.className = sepia.className = "px-2.5 py-1 rounded text-xs font-bold text-stone-400 hover:text-stone-200";
+
+      if (mode === 'color') {
+        rgb.className = "px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-stone-950";
+      } else if (mode === 'bw') {
+        bw.className = "px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-stone-950";
+      } else {
+        sepia.className = "px-2.5 py-1 rounded text-xs font-bold bg-amber-500 text-stone-950";
+      }
+    }
+
+    // 필름 그레인 오버레이 제어
+    function applyGrainType() {
+      const val = document.getElementById('grain-source').value;
+      const g1 = document.getElementById('film-grain-1');
+      const g2 = document.getElementById('film-grain-2');
+
+      g1.classList.add('hidden');
+      g2.classList.add('hidden');
+
+      if (val === 'both') {
+        g1.classList.remove('hidden');
+        g2.classList.remove('hidden');
+      } else if (val === 'grain1') {
+        g1.classList.remove('hidden');
+      } else if (val === 'grain2') {
+        g2.classList.remove('hidden');
+      }
+    }
+
+    function updateFilmFpsLabel() {
+      const fps = document.getElementById('film-fps').value;
+      document.getElementById('label-fps-selector').innerText = `${fps} FPS (${fps <= 18 ? '클래식 홈무비 스피드' : '표준 시네 무비'})`;
+    }
+
+    // 비디오 에러나 지연 시 출력할 아날로그 SMPTE 테스트 패턴 발전기
+    function drawProceduralTestPattern(ctx, width, height, isBw) {
+      const colors = [
+        '#ffffff', // White
+        '#dada00', // Yellow
+        '#00dada', // Cyan
+        '#00da00', // Green
+        '#da00da', // Magenta
+        '#da0000', // Red
+        '#0000da'  // Blue
+      ];
+      
+      // 1. 상단 컬러바 (70% 높이)
+      const barWidth = width / 7;
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = isBw ? getGrayscaleColor(colors[i]) : colors[i];
+        ctx.fillRect(i * barWidth, 0, barWidth + 1, height * 0.7);
+      }
+      
+      // 2. 중단 컬러바 (15% 높이)
+      const midColors = [
+        '#0000da', // Blue
+        '#151515', // Dark gray
+        '#da00da', // Magenta
+        '#151515', // Dark gray
+        '#00dada', // Cyan
+        '#151515', // Dark gray
+        '#ffffff'  // White
+      ];
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = isBw ? getGrayscaleColor(midColors[i]) : midColors[i];
+        ctx.fillRect(i * barWidth, height * 0.7, barWidth + 1, height * 0.15);
+      }
+      
+      // 3. 하단 싱크 바 및 블랙 레벨 (15% 높이)
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(0, height * 0.85, width, height * 0.15);
+      
+      // 중앙 레트로 동조 그리드 박스 데코레이션
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(20, 20, width - 40, height - 40);
+      
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2, height / 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 아날로그 오실로스코프 크로스라인
+      ctx.beginPath();
+      ctx.moveTo(width / 2, 0); ctx.lineTo(width / 2, height);
+      ctx.moveTo(0, height / 2); ctx.lineTo(width, height / 2);
+      ctx.stroke();
+      
+      // 중앙 고대비 블랙 박스 및 메시지
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+      ctx.fillRect(width / 2 - 160, height / 2 - 40, 320, 80);
+      ctx.strokeStyle = '#f59e0b'; // Amber border
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(width / 2 - 160, height / 2 - 40, 320, 80);
+      
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 13px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText("RETRO BROADCAST SYSTEM", width / 2, height / 2 - 12);
+      
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '10px monospace';
+      ctx.fillText("WAITING FOR SIGNAL...", width / 2, height / 2 + 8);
+      ctx.fillStyle = '#78716c';
+      ctx.fillText("CONNECT CAMERA OR UPLOAD VIDEO", width / 2, height / 2 + 23);
+    }
+
+    function getGrayscaleColor(hex) {
+      let r = parseInt(hex.slice(1,3), 16);
+      let g = parseInt(hex.slice(3,5), 16);
+      let b = parseInt(hex.slice(5,7), 16);
+      let gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      let grayHex = gray.toString(16).padStart(2, '0');
+      return `#${grayHex}${grayHex}${grayHex}`;
+    }
+
+    // 실시간 필름 렌더링 프레임 프로세싱 루프
+    function renderFilmLoop() {
+      if (currentTab === 'film' && isProjectorOn) {
+        const sw = sharedVideo.videoWidth || 640;
+        const sh = sharedVideo.videoHeight || 480;
+        
+        filmCanvas.width = sw;
+        filmCanvas.height = sh;
+
+        // 원본 비디오 소스가 사용 가능한지 체크 후 렌더링
+        if (sharedVideo.readyState >= 2 && !sharedVideo.paused && sharedVideo.src) {
+          filmCtx.drawImage(sharedVideo, 0, 0, sw, sh);
+        } else {
+          // 비디오 미지원 또는 네트워크 로딩 실패 시 아날로그 보정 테스트 패턴 자동 출력
+          drawProceduralTestPattern(filmCtx, sw, sh, filmColorMode === 'bw');
+        }
+
+        // 이미지 데이터 획득 후 아날로그 컬러 프로세싱
+        let frameData = filmCtx.getImageData(0, 0, sw, sh);
+        let data = frameData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          let r = data[i];
+          let g = data[i+1];
+          let b = data[i+2];
+
+          if (filmColorMode === 'bw') {
+            // 고대비 흑백 변환
+            let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+            // 빈티지 고대비 처리
+            gray = (gray - 128) * 1.2 + 128;
+            data[i] = data[i+1] = data[i+2] = Math.max(0, Math.min(255, gray));
+          } else if (filmColorMode === 'sepia') {
+            // 빈티지 세피아 변환
+            let tr = 0.393 * r + 0.769 * g + 0.189 * b;
+            let tg = 0.349 * r + 0.686 * g + 0.168 * b;
+            let tb = 0.272 * r + 0.534 * g + 0.131 * b;
+            data[i] = Math.min(255, tr);
+            data[i+1] = Math.min(255, tg);
+            data[i+2] = Math.min(255, tb);
+          } else {
+            // 테크니컬러 스타일 채도 승압
+            let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+            data[i] = Math.max(0, Math.min(255, gray + (r - gray) * 1.25));
+            data[i+1] = Math.max(0, Math.min(255, gray + (g - gray) * 1.1));
+            data[i+2] = Math.max(0, Math.min(255, gray + (b - gray) * 0.9));
+          }
+        }
+        filmCtx.putImageData(frameData, 0, 0);
+
+        // 아날로그 먼지/헤어 및 수직 스크래치 프로세싱 (Procedural Canvas Effects)
+        drawProjectorArtisticEffects(sw, sh);
+
+        // 상단 릴 애니메이션 회전
+        filmFrameCount++;
+        let rotSpeed = 1;
+        document.getElementById('reel-feeder').style.transform = `rotate(${filmFrameCount * rotSpeed}deg)`;
+        document.getElementById('reel-takeup').style.transform = `rotate(${filmFrameCount * rotSpeed * 1.1}deg)`;
+      }
+
+      requestAnimationFrame(renderFilmLoop);
+    }
+
+    // 올드 무비 인공 텍스처 (스크래치, 입자 및 상하 광택 플리커 생성)
+    function drawProjectorArtisticEffects(width, height) {
+      const scratchDensity = document.getElementById('scratch-rate').value / 100;
+      const flickerVal = document.getElementById('flicker-rate').value / 100;
+
+      // 1. 아날로그 렌즈 셔터 플리커 (빛 반사율 불안정 모사)
+      if (Math.random() < 0.8) {
+        let flickerAlpha = (Math.random() - 0.5) * flickerVal * 0.3;
+        filmCtx.fillStyle = flickerAlpha > 0 ? `rgba(255, 255, 255, ${flickerAlpha})` : `rgba(0, 0, 0, ${Math.abs(flickerAlpha)})`;
+        filmCtx.fillRect(0, 0, width, height);
+      }
+
+      // 2. 수직으로 흘러내리는 헤어/먼지 스크래치 구현
+      for (let i = 0; i < scratchX.length; i++) {
+        if (Math.random() < scratchDensity) {
+          scratchX[i] = Math.random();
+          scratchY[i] = Math.random();
+        }
+
+        filmCtx.beginPath();
+        filmCtx.strokeStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.25)';
+        filmCtx.lineWidth = Math.random() * 1.5;
+        
+        let targetX = scratchX[i] * width;
+        let startY = scratchY[i] * height;
+        let strokeLen = Math.random() * 200 + 50;
+
+        filmCtx.moveTo(targetX, startY);
+        filmCtx.lineTo(targetX + (Math.random() - 0.5) * 3, startY + strokeLen);
+        filmCtx.stroke();
+      }
+
+      // 3. 브라운 반점 (먼지 티끌 효과)
+      if (Math.random() < 0.25) {
+        filmCtx.beginPath();
+        filmCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        let dustX = Math.random() * width;
+        let dustY = Math.random() * height;
+        let r = Math.random() * 2 + 0.5;
+        filmCtx.arc(dustX, dustY, r, 0, 2 * Math.PI);
+        filmCtx.fill();
+
+        // 털실 지저분함 모사
+        if (Math.random() < 0.1) {
+          filmCtx.beginPath();
+          filmCtx.strokeStyle = 'rgba(10, 10, 10, 0.7)';
+          filmCtx.lineWidth = 1;
+          filmCtx.moveTo(dustX, dustY);
+          filmCtx.quadraticCurveTo(dustX + 15, dustY - 10, dustX + 5, dustY + 25);
+          filmCtx.stroke();
+        }
+      }
+
+      // 4. 레트로 시네 비네트 프레임 그라디언트
+      let vignette = filmCtx.createRadialGradient(width/2, height/2, width/3, width/2, height/2, width/1.4);
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(0,0,0,0.75)');
+      filmCtx.fillStyle = vignette;
+      filmCtx.fillRect(0, 0, width, height);
+    }
+
+
+    /* ==========================================
+       [탭 2] SAMSUNG VTR 테이프 레코더 & 플레이어
+       ========================================== */
+
+    function pressVtrKey(action) {
+      if (!tapeInserted && action !== 'eject' && action !== 'play' && action !== 'rec') {
+        showAlert("먼저 비디오 카세트 테이프를 전면 플랩 슬롯에 주입해 주세요.");
+        return;
+      }
+
+      // 텍스타일 액티브 키 초기화
+      const keys = ['vtr-btn-rew', 'vtr-btn-play', 'vtr-btn-ff', 'vtr-btn-stop', 'vtr-btn-pause'];
+      keys.forEach(k => {
+        const btn = document.getElementById(k);
+        if (btn) btn.classList.remove('active', 'bg-amber-500', 'text-stone-950');
+      });
+
+      switch (action) {
+        case 'eject':
+          if (!tapeInserted) {
+            showAlert("배출할 테이프가 존재하지 않습니다.");
+            return;
+          }
+          tapeInserted = false;
+          vtrPlayMode = 'STOP';
+          document.getElementById('vtr-door-label').innerText = "INSERT CASSETTE HERE";
+          document.getElementById('vtr-tape-active-reels').classList.add('hidden');
+          document.getElementById('vtr-no-signal').classList.remove('hidden');
+          document.getElementById('osd-text-mode').innerText = "EJECT";
+          stopVtrTimer();
+          showAlert("비디오 카세트가 기기 전면 플랩 도어에서 추출되었습니다.");
+          break;
+
+        case 'rec':
+          if (!tapeInserted) simulateTapeInsert();
+          vtrPlayMode = 'REC';
+          document.getElementById('osd-text-mode').innerText = "RECORD";
+          startVtrTimer();
+          showAlert("비디오 카세트에 카메라 신호 및 복합 음향 소스를 실시간 정밀 기록 중입니다.");
+          startVtrRecording();
+          break;
+
+        case 'play':
+          if (!tapeInserted) simulateTapeInsert();
+          vtrPlayMode = 'PLAY';
+          document.getElementById('vtr-btn-play').classList.add('active', 'bg-amber-500', 'text-stone-950');
+          document.getElementById('osd-text-mode').innerText = "PLAY";
+          startVtrTimer();
+          showAlert("삼성 V-VHS 비디오 카세트 정상 미디어 재생 진행 중.");
+          break;
+
+        case 'rew':
+          vtrPlayMode = 'REW';
+          document.getElementById('vtr-btn-rew').classList.add('active', 'bg-amber-500', 'text-stone-950');
+          document.getElementById('osd-text-mode').innerText = "FAST REWIND";
+          showAlert("테이프 고속 되감기 중.. 모터 피치가 가열됩니다.");
+          break;
+
+        case 'ff':
+          vtrPlayMode = 'FF';
+          document.getElementById('vtr-btn-ff').classList.add('active', 'bg-amber-500', 'text-stone-950');
+          document.getElementById('osd-text-mode').innerText = "FAST FORWARD";
+          showAlert("테이프 고속 빨리감기 중.. 릴이 고속 작동 중입니다.");
+          break;
+
+        case 'stop':
+          vtrPlayMode = 'STOP';
+          document.getElementById('vtr-btn-stop').classList.add('active', 'bg-amber-500', 'text-stone-950');
+          document.getElementById('osd-text-mode').innerText = "STOP";
+          stopVtrTimer();
+          showAlert("비디오 기계 구동 메커니즘 일시 정지.");
+          if (isRecording) stopVtrRecording();
+          break;
+
+        case 'pause':
+          vtrPlayMode = 'PAUSE';
+          document.getElementById('vtr-btn-pause').classList.add('active', 'bg-amber-500', 'text-stone-950');
+          document.getElementById('osd-text-mode').innerText = "PAUSE";
+          showAlert("드럼 헤드 주사 정지 - 정지 화면 유지.");
+          break;
+      }
+
+      refreshDeviceSounds();
+    }
+
+    function simulateTapeInsert() {
+      tapeInserted = true;
+      document.getElementById('vtr-door-label').innerText = "S-VHS HI-FI GOLD TAPE";
+      document.getElementById('vtr-tape-active-reels').classList.remove('hidden');
+      document.getElementById('vtr-no-signal').classList.add('hidden');
+      showAlert("카세트 테이프가 '철커덕' 소리와 함께 데크 내부 구동 모듈에 안전하게 로드되었습니다.");
+      pressVtrKey('play');
+    }
+
+    function resetTapeCounter() {
+      tapeCounter = 0;
+      document.getElementById('vtr-digital-counter').innerText = "0000";
+      showAlert("VTR 아날로그 테이프 기계식 계수기 제로 리셋.");
+    }
+
+    function updateTrackingValue() {
+      const trk = document.getElementById('tracking-knob').value;
+      vtrTrackingError = trk;
+      const pct = Math.abs(100 - trk);
+      const osd = document.getElementById('osd-tracking-percent');
+      
+      if (pct < 10) {
+        osd.innerText = "TRACKING: 100% (OPTIMAL)";
+        osd.className = "text-[10px] text-emerald-500";
+      } else {
+        osd.innerText = `TRACKING ADJ: -${pct}% (MANUAL)`;
+        osd.className = "text-[10px] text-yellow-500 animate-pulse";
+      }
+    }
+
+    function setVtrColor(val) {
+      vtrColorMode = val;
+      const cOn = document.getElementById('vtr-color-on');
+      const cOff = document.getElementById('vtr-color-off');
+
+      if (val) {
+        cOn.className = "py-1 bg-amber-500 text-stone-950 rounded text-xs font-bold";
+        cOff.className = "py-1 bg-stone-950 text-stone-400 rounded text-xs border border-stone-800 hover:text-stone-200";
+      } else {
+        cOff.className = "py-1 bg-amber-500 text-stone-950 rounded text-xs font-bold";
+        cOn.className = "py-1 bg-stone-950 text-stone-400 rounded text-xs border border-stone-800 hover:text-stone-200";
+      }
+    }
+
+    function rotateDial(type) {
+      const dial = document.getElementById(`${type}-dial`);
+      const deg = Math.floor(Math.random() * 360);
+      dial.style.transform = `rotate(${deg}deg)`;
+      
+      const channels = ["CH2", "CH4", "CH6", "CH9", "CH11", "CH13", "CH21", "CH33"];
+      const randomCH = channels[Math.floor(Math.random() * channels.length)];
+      dial.querySelector('span').innerText = randomCH;
+      
+      showAlert(`${type.toUpperCase()} 가변 동조 노치 다이얼 회전: ${randomCH}`);
+    }
+
+    // VTR 타이머 제어
+    function startVtrTimer() {
+      if (vtrTimerInterval) clearInterval(vtrTimerInterval);
+      vtrTimerInterval = setInterval(() => {
+        if (vtrPlayMode === 'PLAY' || vtrPlayMode === 'REC') {
+          vtrTimer++;
+          tapeCounter++;
+          
+          // 포맷팅 카운터 출력
+          let padCounter = String(tapeCounter).padStart(4, '0');
+          document.getElementById('vtr-digital-counter').innerText = padCounter;
+
+          // 타이머 OSD 문자열 포맷팅
+          let hrs = Math.floor(vtrTimer / 3600);
+          let mins = Math.floor((vtrTimer % 3600) / 60);
+          let secs = vtrTimer % 60;
+          document.getElementById('osd-timer').innerText = 
+            `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+        }
+      }, 1000);
+    }
+
+    function stopVtrTimer() {
+      if (vtrTimerInterval) {
+        clearInterval(vtrTimerInterval);
+        vtrTimerInterval = null;
+      }
+    }
+
+    // 실시간 VTR CRT 화면 렌더링 루프
+    function renderVtrLoop() {
+      if (currentTab === 'vtr') {
+        const sw = sharedVideo.videoWidth || 640;
+        const sh = sharedVideo.videoHeight || 480;
+
+        vtrCanvas.width = sw;
+        vtrCanvas.height = sh;
+
+        if (tapeInserted && (vtrPlayMode === 'PLAY' || vtrPlayMode === 'REC' || vtrPlayMode === 'PAUSE' || vtrPlayMode === 'FF' || vtrPlayMode === 'REW')) {
+          
+          // 비디오가 유효하게 공급되는 경우와 에러 시의 구분을 분기
+          if (sharedVideo.readyState >= 2 && !sharedVideo.paused && sharedVideo.src) {
+            vtrCtx.drawImage(sharedVideo, 0, 0, sw, sh);
+          } else {
+            // 외부 미디어 로딩 예외 시 자체 컬러바 에뮬레이터 가동
+            drawProceduralTestPattern(vtrCtx, sw, sh, !vtrColorMode);
+          }
+
+          // 비디오 가공 데이터 처리
+          let frameData = vtrCtx.getImageData(0, 0, sw, sh);
+          let data = frameData.data;
+
+          // 비디오 노이즈 및 가벼운 아날로그 RGB 분할 처리
+          for (let i = 0; i < data.length; i += 4) {
+            let r = data[i];
+            let g = data[i+1];
+            let b = data[i+2];
+
+            if (!vtrColorMode) {
+              let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+              data[i] = data[i+1] = data[i+2] = gray;
+            } else {
+              // 크로마 노이즈 강제 주입 (약간 흐려진 아날로그 채색)
+              data[i] = Math.min(255, r * 1.1);
+              data[i+1] = Math.min(255, g * 0.95);
+              data[i+2] = Math.min(255, b * 0.95);
+            }
+          }
+          vtrCtx.putImageData(frameData, 0, 0);
+
+          // 테이프 글리치 스캔라인 및 하단 지직거림 트래킹 에러 시뮬레이션
+          drawVtrArtisticGlitch(sw, sh);
+
+          // 빠른 감기 및 되감기 시의 고속 떨림 특화
+          if (vtrPlayMode === 'FF' || vtrPlayMode === 'REW') {
+            drawFastMotionGlitch(sw, sh);
+          }
+
+          document.getElementById('vtr-static-overlay').classList.remove('hidden');
+        } else {
+          // 무신호 블루 스크린
+          vtrCtx.fillStyle = '#000077';
+          vtrCtx.fillRect(0, 0, sw, sh);
+
+          // '무신호' OSD 텍스트
+          vtrCtx.fillStyle = '#ffffff';
+          vtrCtx.font = 'bold 24px monospace';
+          vtrCtx.textAlign = 'center';
+          vtrCtx.fillText('NO SIGNAL', sw/2, sh/2);
+
+          document.getElementById('vtr-static-overlay').classList.add('hidden');
+        }
+      }
+
+      requestAnimationFrame(renderVtrLoop);
+    }
+
+    // VHS 아날로그 마그네틱 글리치 왜곡 효과
+    function drawVtrArtisticGlitch(width, height) {
+      const trackingGap = Math.abs(100 - vtrTrackingError); // 0 ~ 100
+
+      // 1. 미세 횡방향 주사 왜곡 슬라이스 (Jitter)
+      if (Math.random() < 0.15 + (trackingGap * 0.005)) {
+        let bandY = Math.random() * height;
+        let bandH = Math.random() * 30 + 10;
+        let shiftX = (Math.random() - 0.5) * (15 + trackingGap * 0.4);
+        
+        vtrCtx.drawImage(vtrCanvas, 0, bandY, width, bandH, shiftX, bandY, width, bandH);
+      }
+
+      // 2. 수동 트래킹 저하 시 화면 하단이나 상단에 무작위로 투사되는 지직거리는 대역 에러 노이즈 발생
+      if (trackingGap > 10) {
+        let noiseHeight = trackingGap * 0.8;
+        let startY = height - noiseHeight - (Math.random() * 20);
+        
+        // 지직거리는 노이즈 패턴 드로잉
+        vtrCtx.fillStyle = 'rgba(0,0,0,0.4)';
+        vtrCtx.fillRect(0, startY, width, noiseHeight);
+
+        for (let i = 0; i < 40; i++) {
+          vtrCtx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#000000';
+          vtrCtx.fillRect(Math.random() * width, startY + (Math.random() * noiseHeight), Math.random() * 50 + 10, Math.random() * 3 + 1);
+        }
+      }
+
+      // 3. 수평 미세 전파 스캔 무늬 오버레이 (Scanlines)
+      vtrCtx.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let y = 0; y < height; y += 4) {
+        vtrCtx.fillRect(0, y, width, 1.5);
+      }
+    }
+
+    // 고속 탐색 시의 마그네틱 특수 왜곡 무늬
+    function drawFastMotionGlitch(width, height) {
+      vtrCtx.fillStyle = '#ffffff';
+      for (let i = 0; i < 5; i++) {
+        let scanY = Math.random() * height;
+        vtrCtx.fillRect(0, scanY, width, Math.random() * 8 + 4);
+      }
+    }
+
+
+    /* ==========================================
+       실시간 레코딩 엔진 (MediaRecorder 캔버스 세션 백업)
+       ========================================== */
+
+    function toggleFilmRecording() {
+      if (!isProjectorOn) return;
+
+      if (!isRecording) {
+        startFilmRecording();
+      } else {
+        stopFilmRecording();
+      }
+    }
+
+    function startFilmRecording() {
+      recordedChunks = [];
+      const stream = filmCanvas.captureStream(document.getElementById('film-fps').value);
+      
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+      mediaRecorder.ondataavailable = function(e) {
+        if (e.data.size > 0) {
+          recordedChunks.push(e.data);
+        }
+      };
+
+      mediaRecorder.onstop = function() {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const videoURL = URL.createObjectURL(blob);
+        
+        // 새 저장 매체 추가
+        const newMedia = {
+          id: 'recorded-' + Date.now(),
+          title: `8mm 레코드 클래식 ${savedMediaList.length + 1}`,
+          url: videoURL,
+          type: 'film',
+          timestamp: new Date().toLocaleDateString()
+        };
+        savedMediaList.unshift(newMedia);
+        renderSavedRack();
+        showAlert("영사기 상영본이 완벽하게 가상 필름 릴 보관고에 입고되었습니다!");
+      };
+
+      mediaRecorder.start();
+      isRecording = true;
+      document.getElementById('record-film-btn').className = "flex items-center gap-1.5 px-4 py-2 bg-yellow-500 text-stone-950 rounded-lg font-bold text-xs transition-all";
+      document.getElementById('record-text').innerText = "영사 녹화 중지..";
+      showAlert("현재 8mm 영사기 렌즈 상영 상태 그대로 마스터 릴 녹화를 진행 중입니다.");
+    }
+
+    function stopFilmRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+        document.getElementById('record-film-btn').className = "flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-xs transition-all";
+        document.getElementById('record-text').innerText = "필름 녹화하기";
+      }
+    }
+
+    function startVtrRecording() {
+      recordedChunks = [];
+      const stream = vtrCanvas.captureStream(30);
+      
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+      mediaRecorder.ondataavailable = function(e) {
+        if (e.data.size > 0) {
+          recordedChunks.push(e.data);
+        }
+      };
+
+      mediaRecorder.onstop = function() {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const videoURL = URL.createObjectURL(blob);
+        
+        // 새 저장 매체 추가
+        const newMedia = {
+          id: 'recorded-' + Date.now(),
+          title: `SAMSUNG VHS 비디오 테이프 ${savedMediaList.length + 1}`,
+          url: videoURL,
+          type: 'vtr',
+          timestamp: new Date().toLocaleDateString()
+        };
+        savedMediaList.unshift(newMedia);
+        renderSavedRack();
+        showAlert("삼성 VTR 라이브 레코딩 파일이 비디오 보관고 랙에 안전히 추가되었습니다!");
+      };
+
+      mediaRecorder.start();
+      isRecording = true;
+    }
+
+    function stopVtrRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+        showAlert("VTR 레코딩 세션이 안전하게 종료되고 마스터링을 진행 중입니다.");
+      }
+    }
+
+
+    /* ==========================================
+       가상 미디어 보관고 랙 트레이 렌더링 및 교체
+       ========================================== */
+
+    function renderSavedRack() {
+      const rack = document.getElementById('media-rack');
+      rack.innerHTML = '';
+
+      if (savedMediaList.length === 0) {
+        rack.innerHTML = `
+          <div class="border border-dashed border-stone-800 rounded-lg p-4 col-span-full flex flex-col items-center justify-center text-center text-stone-600 text-xs">
+            <i data-lucide="folder-plus" class="w-6 h-6 mb-1"></i>
+            <span>보관함이 비어있습니다.</span>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      savedMediaList.forEach(media => {
+        const item = document.createElement('div');
+        item.className = "bg-stone-950 border border-stone-850 hover:border-amber-500/50 p-3 rounded-lg flex flex-col gap-2 transition-all cursor-pointer shadow-md";
+        item.onclick = () => loadSavedMedia(media.url, media.title);
+
+        const typeBadge = media.type === 'film' 
+          ? `<span class="px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded text-[9px] font-bold">FILM 릴</span>`
+          : `<span class="px-1.5 py-0.5 bg-blue-500/10 border border-blue-500/20 text-blue-500 rounded text-[9px] font-bold">VHS 테이프</span>`;
+
+        item.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded bg-stone-900 flex items-center justify-center text-stone-500">
+                <i data-lucide="${media.type === 'film' ? 'film' : 'disc'}" class="w-4 h-4 text-amber-400"></i>
+              </div>
+              <div class="truncate">
+                <h5 class="text-xs font-bold text-stone-200 truncate">${media.title}</h5>
+                <p class="text-[10px] text-stone-500 font-mono mt-0.5">${media.timestamp}</p>
+              </div>
+            </div>
+            ${typeBadge}
+          </div>
+          <div class="flex items-center justify-between border-t border-stone-900 pt-2 text-[10px] text-stone-500 font-mono">
+            <span>미디어 마운트하기</span>
+            <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-stone-600"></i>
+          </div>
+        `;
+        
+        rack.appendChild(item);
+      });
+
+      lucide.createIcons();
+    }
+
+    function loadSavedMedia(url, title) {
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        sharedVideo.srcObject = null;
+      }
+      sharedVideo.src = url;
+      sharedVideo.load();
+      sharedVideo.play().catch(err => console.warn(err));
+      cameraActive = false;
+
+      document.getElementById('source-status').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+      document.getElementById('info-source-type').innerText = title;
+
+      showAlert(`[${title}] 가상 수납 매체를 데크에 즉각 로딩 완료했습니다.`);
+    }
+
+  </script>
+</body>
+</html>
